@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rainbow Road</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<canvas id="canvas" aria-label="An animated rainbow road"></canvas>
+<script>
+  const RINGS = 160;
+  const SEGMENTS = 28;
+  const LEVEL_LENGTH = 20000;
+  const SPEED = 4;
+  const ANGLE_STEP = Math.PI * 2 / SEGMENTS;
+
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // Keep only segments in the bottom 90-degree arc.
+  const visibleSegments = Array.from({ length: SEGMENTS }, (_, i) => i)
+    .filter(i => Math.abs(i * ANGLE_STEP - Math.PI / 2) <= Math.PI / 4);
+
+  function generateLevel() {
+    const lanes = [];
+    let lane = 6;
+    let remaining = 0;
+
+    for (let i = 0; i < LEVEL_LENGTH; i++) {
+      if (remaining === 0) {
+        remaining = 5 + Math.floor(Math.random() * 6);
+        lane += Math.random() < 0.5 ? -1 : 1;
+        lane = Math.max(2, Math.min(SEGMENTS - 3, lane));
+      }
+      lanes.push(lane);
+      remaining--;
+    }
+    return lanes;
+  }
+
+  function drawTile(section, segment, radius, nextRadius) {
+    const angle = segment * ANGLE_STEP;
+    const nextAngle = angle + ANGLE_STEP;
+    const x = canvas.width / 2;
+    const y = canvas.height / 2;
+
+    ctx.fillStyle = `hsl(${(section * 10 + segment * 25) % 360},100%,60%)`;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+    ctx.lineTo(x + Math.cos(nextAngle) * radius, y + Math.sin(nextAngle) * radius);
+    ctx.lineTo(x + Math.cos(nextAngle) * nextRadius, y + Math.sin(nextAngle) * nextRadius);
+    ctx.lineTo(x + Math.cos(angle) * nextRadius, y + Math.sin(angle) * nextRadius);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const level = generateLevel();
+  let cameraZ = 0;
+  let lastTime = performance.now();
+
+  function draw(time) {
+    cameraZ += SPEED * (time - lastTime) / 1000;
+    lastTime = time;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const base = Math.floor(cameraZ);
+
+    // Draw distant rings first so nearby tiles cover them.
+    for (let ring = RINGS - 1; ring >= 0; ring--) {
+      const section = base + ring;
+      const depth = Math.max(ring - cameraZ % 1, 0.01);
+      const radius = 900 / (depth + 2);
+      const nextRadius = 900 / (depth + 3);
+      const lane = level[section % level.length];
+      const tiles = visibleSegments.filter(segment => Math.abs(segment - lane) <= 1);
+
+      // Preserve the original fallback, including any repeated tile.
+      if (tiles.length < 2) tiles.push(lane, lane + 1);
+      for (const segment of tiles) drawTile(section, segment, radius, nextRadius);
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  requestAnimationFrame(draw);
+</script>
+</body>
+</html>
