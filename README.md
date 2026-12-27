@@ -2,7 +2,7 @@
 An endless Rainbow Road race track generator made with JavaScript and HTML Canvas.
 
 ## Run
-Open `game.html` in a browser. No installation or server is needed.
+Open `rainbow-road-generator.html` in a browser. No installation or server is needed.
 
 ## Details
 The code generates 20,000 road sections with a path that wanders left and right. It draws colored tiles from far to near, using smaller tiles to suggest depth. The camera moves forward automatically, and the level repeats forever. Note that this code does NOT generate any obstacles.
